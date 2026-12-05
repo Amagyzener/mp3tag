@@ -5,10 +5,7 @@
 package cmd
 
 import (
-	"errors"
 	"log"
-	"os"
-	"path/filepath"
 
 	"github.com/amagyzener/mp3tag/id3v1"
 	"github.com/amagyzener/mp3tag/id3v2"
@@ -28,12 +25,8 @@ func init() {
 		Args:    cobra.ExactArgs(1),
 		Example: "mp3tag reset path/to/file.mp3",
 		Run: func(cmd *cobra.Command, args []string) {
-			// Check correct path & extension.
-			if ext, expect := filepath.Ext(args[0]), ".mp3"; ext != expect {
-				log.Fatalf(invalidFileFormatMsg, expect)
-			}
-
 			var (
+				path                 = args[0]
 				flags                = cmd.Flags()
 				hasFlags             = flags.NFlag() > 0
 				hasV1Flag, hasV2Flag = true, true
@@ -45,23 +38,23 @@ func init() {
 
 			// Reset v1.
 			if hasV1Flag {
-				var tagV1, err = id3v1.Open(args[0], id3v1.Options{Parse: false})
-				if err, ok := errors.AsType[*os.PathError](err); ok {
-					log.Fatalln("file open error:", err)
+				var tagV1, err = id3v1.Open(path, id3v1.Options{Parse: false})
+				if err != nil {
+					log.Fatalln(err)
 				}
 
-				if err := tagV1.SaveTo(args[0]); err != nil {
+				if err := tagV1.SaveTo(path); err != nil {
 					log.Fatalln("ID3v1 save error:", err)
 				}
 
-				log.Println("Reset ID3v1 successfully to:", args[0])
+				log.Println("Reset ID3v1 successfully to:", path)
 			}
 
 			// Reset v2.
 			if hasV2Flag {
-				var tagV2, err = id3v2.Open(args[0], id3v2.Options{Parse: false})
-				if err, ok := errors.AsType[*os.PathError](err); ok {
-					log.Fatalln("file open error:", err)
+				var tagV2, err = id3v2.Open(path, id3v2.Options{Parse: false})
+				if err != nil {
+					log.Fatalln(err)
 				}
 				defer tagV2.Close()
 
@@ -69,7 +62,7 @@ func init() {
 					log.Fatalln("ID3v2 save error:", err)
 				}
 
-				log.Println("Reset ID3v2 successfully to:", args[0])
+				log.Println("Reset ID3v2 successfully to:", path)
 			}
 		},
 	}

@@ -12,6 +12,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/amagyzener/mp3tag/internal"
 )
 
 const (
@@ -192,6 +194,10 @@ func (id3v1 *Id3v1) writeMusicPart(input io.ReadSeeker) error {
 
 // Opens a file and returns its ID3v1 tag.
 func Open(filePath string, opts Options) (*Id3v1, error) {
+	if err := internal.ValidateMp3(filePath); err != nil {
+		return nil, err
+	}
+
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err

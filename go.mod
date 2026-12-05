@@ -1,10 +1,10 @@
 module github.com/amagyzener/mp3tag
 
-go 1.26.4
+go 1.27.3
 
 require (
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/text v0.38.0
+	golang.org/x/text v0.43.0
 )
 
 require (

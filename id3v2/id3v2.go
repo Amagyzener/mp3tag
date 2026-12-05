@@ -8,6 +8,8 @@ package id3v2
 import (
 	"io"
 	"os"
+
+	"github.com/amagyzener/mp3tag/internal"
 )
 
 // Available picture types for the picture frame.
@@ -38,6 +40,10 @@ const (
 // Opens a file and parses its tag (if needed).
 // If there is no tag in the file, creates a new ID3v2.4.
 func Open(filePath string, opts Options) (*Tag, error) {
+	if err := internal.ValidateMp3(filePath); err != nil {
+		return nil, err
+	}
+
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err

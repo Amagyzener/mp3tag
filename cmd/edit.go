@@ -18,13 +18,23 @@ import (
 	"strings"
 
 	"github.com/amagyzener/mp3tag/id3v2"
+	"github.com/amagyzener/mp3tag/internal"
 	"github.com/spf13/cobra"
 )
 
-const deletionInputToken = "_"
-const editFrameMsg = "%v: type any text to change, \"_\" to delete, or empty string to leave unchanged."
+type frameRecord struct {
+	frame string // e. g. "TIT2"
+	descr string // e. g. "Title"
+}
+
+func (r frameRecord) String() string {
+	return fmt.Sprintf("%v (%v)", r.frame, r.descr) // -> "TIT2 (Title)"
+}
 
 func init() {
+	const deletionInputToken = "_"
+	const editFrameMsg = "%v: type any text to change, \"_\" to delete, or empty string to leave unchanged."
+
 	var frames = []frameRecord{
 		{"TIT2", "Title"},
 		{"TPE1", "Artist"},
@@ -51,14 +61,11 @@ func init() {
 		Args:    cobra.ExactArgs(1),
 		Example: "mp3tag edit --tit2 --talb path/to/file.mp3",
 		Run: func(cmd *cobra.Command, args []string) {
-			// Check correct parts & extension.
-			if ext, expect := filepath.Ext(args[0]), ".mp3"; ext != expect {
-				log.Fatalf(invalidFileFormatMsg, expect)
-			}
+			var path = args[0]
 
-			tag, err := id3v2.Open(args[0], id3v2.Options{Parse: true})
+			tag, err := id3v2.Open(path, id3v2.Options{Parse: true})
 			if err != nil {
-				log.Fatalln("file open error:", err)
+				log.Fatalln(err)
 			}
 			defer tag.Close()
 
@@ -75,14 +82,14 @@ func init() {
 
 			if isAll {
 				// Edit all frames except the specified ones.
-				editFrames = filter(frames, func(_ int, r frameRecord) bool {
+				editFrames = internal.SliceFilter(frames, func(_ int, r frameRecord) bool {
 					flagState, _ := flags.GetBool(strings.ToLower(r.frame))
 					return !flagState
 				})
 			} else {
 				// Edit the specified frames OR edit the first 8 otherwise.
 				if hasFlags := flags.NFlag() > 0; hasFlags {
-					editFrames = filter(frames, func(_ int, r frameRecord) bool {
+					editFrames = internal.SliceFilter(frames, func(_ int, r frameRecord) bool {
 						flagState, _ := flags.GetBool(strings.ToLower(r.frame))
 						return flagState
 					})
@@ -99,9 +106,9 @@ func init() {
 						fmt.Printf(editFrameMsg, v.String())
 						fmt.Print("\n\tPath/to/file.{png|jpg|jpeg}: ")
 
-						imagePath, err := scanInputLine(scanner)
+						imagePath, err := internal.ScanInputLine(scanner)
 
-						if errors.Is(err, errInputEmpty) {
+						if errors.Is(err, internal.ErrInputEmpty) {
 							break // skip frame editing
 						}
 
@@ -125,7 +132,10 @@ func init() {
 						mimeType := mimeTypes[ext]
 
 						if mimeType == "" {
-							log.Printf(invalidFileFormatMsg, slices.Collect(maps.Keys(mimeTypes)))
+							log.Printf(
+								internal.InvalidFileFormatMsg,
+								slices.Collect(maps.Keys(mimeTypes)),
+							)
 							continue
 						}
 
@@ -151,9 +161,9 @@ func init() {
 						fmt.Printf(editFrameMsg, v.String())
 						fmt.Print("\n\tPath/to/file.{txt} (in UTF-8): ")
 
-						txtPath, err := scanInputLine(scanner)
+						txtPath, err := internal.ScanInputLine(scanner)
 
-						if errors.Is(err, errInputEmpty) {
+						if errors.Is(err, internal.ErrInputEmpty) {
 							break // skip frame editing
 						}
 
@@ -168,7 +178,7 @@ func init() {
 						}
 
 						if ext, expect := filepath.Ext(txtPath), ".txt"; ext != expect {
-							log.Printf(invalidFileFormatMsg, expect)
+							log.Printf(internal.InvalidFileFormatMsg, expect)
 							continue
 						}
 
@@ -185,7 +195,7 @@ func init() {
 									"\n\tSee https://en.wikipedia.org/wiki/List_of_ISO_639-2_codes" +
 									"\n\tCode: ",
 							)
-							if iso6392code, err = scanInputLine(scanner); err != nil {
+							if iso6392code, err = internal.ScanInputLine(scanner); err != nil {
 								log.Println(err)
 								continue
 							}
@@ -219,9 +229,9 @@ func init() {
 					fmt.Printf(editFrameMsg, v.String())
 					fmt.Printf("\n\tCurrent: %q\n\tNew: ", frameText)
 
-					commentary, err := scanInputLine(scanner)
+					commentary, err := internal.ScanInputLine(scanner)
 
-					if errors.Is(err, errInputEmpty) {
+					if errors.Is(err, internal.ErrInputEmpty) {
 						break
 					}
 
@@ -243,9 +253,9 @@ func init() {
 					fmt.Printf(editFrameMsg, v.String())
 					fmt.Printf("\n\tCurrent: %q\n\tNew: ", tag.GetTextFrame(v.frame).Text)
 
-					input, err := scanInputLine(scanner)
+					input, err := internal.ScanInputLine(scanner)
 
-					if errors.Is(err, errInputEmpty) {
+					if errors.Is(err, internal.ErrInputEmpty) {
 						break
 					}
 
@@ -268,7 +278,7 @@ func init() {
 			if err := tag.Save(); err != nil {
 				log.Fatal(err)
 			}
-			log.Println("Saved successfully to:", args[0])
+			log.Println("Saved successfully to:", path)
 		},
 	}
 
