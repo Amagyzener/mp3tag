@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 	"log"
 	"maps"
@@ -98,7 +99,7 @@ func init() {
 				}
 			}
 
-			scanner := bufio.NewScanner(os.Stdin)
+			reader := bufio.NewReader(os.Stdin)
 			for _, v := range editFrames {
 				switch v.frame {
 				case "APIC":
@@ -106,9 +107,9 @@ func init() {
 						fmt.Printf(editFrameMsg, v.String())
 						fmt.Print("\n\tPath/to/file.{png|jpg|jpeg}: ")
 
-						imagePath, err := internal.ScanInputLine(scanner)
+						imagePath, err := internal.ScanInputLine(reader)
 
-						if errors.Is(err, internal.ErrInputEmpty) {
+						if errors.Is(err, internal.ErrInputEmpty) || errors.Is(err, io.EOF) {
 							break // skip frame editing
 						}
 
@@ -134,6 +135,7 @@ func init() {
 						if mimeType == "" {
 							log.Printf(
 								internal.InvalidFileFormatMsg,
+								ext,
 								slices.Collect(maps.Keys(mimeTypes)),
 							)
 							continue
@@ -161,9 +163,9 @@ func init() {
 						fmt.Printf(editFrameMsg, v.String())
 						fmt.Print("\n\tPath/to/file.{txt} (in UTF-8): ")
 
-						txtPath, err := internal.ScanInputLine(scanner)
+						txtPath, err := internal.ScanInputLine(reader)
 
-						if errors.Is(err, internal.ErrInputEmpty) {
+						if errors.Is(err, internal.ErrInputEmpty) || errors.Is(err, io.EOF) {
 							break // skip frame editing
 						}
 
@@ -178,7 +180,7 @@ func init() {
 						}
 
 						if ext, expect := filepath.Ext(txtPath), ".txt"; ext != expect {
-							log.Printf(internal.InvalidFileFormatMsg, expect)
+							log.Printf(internal.InvalidFileFormatMsg, ext, expect)
 							continue
 						}
 
@@ -195,7 +197,7 @@ func init() {
 									"\n\tSee https://en.wikipedia.org/wiki/List_of_ISO_639-2_codes" +
 									"\n\tCode: ",
 							)
-							if iso6392code, err = internal.ScanInputLine(scanner); err != nil {
+							if iso6392code, err = internal.ScanInputLine(reader); err != nil {
 								log.Println(err)
 								continue
 							}
@@ -229,9 +231,9 @@ func init() {
 					fmt.Printf(editFrameMsg, v.String())
 					fmt.Printf("\n\tCurrent: %q\n\tNew: ", frameText)
 
-					commentary, err := internal.ScanInputLine(scanner)
+					commentary, err := internal.ScanInputLine(reader)
 
-					if errors.Is(err, internal.ErrInputEmpty) {
+					if errors.Is(err, internal.ErrInputEmpty) || errors.Is(err, io.EOF) {
 						break
 					}
 
@@ -253,9 +255,9 @@ func init() {
 					fmt.Printf(editFrameMsg, v.String())
 					fmt.Printf("\n\tCurrent: %q\n\tNew: ", tag.GetTextFrame(v.frame).Text)
 
-					input, err := internal.ScanInputLine(scanner)
+					input, err := internal.ScanInputLine(reader)
 
-					if errors.Is(err, internal.ErrInputEmpty) {
+					if errors.Is(err, internal.ErrInputEmpty) || errors.Is(err, io.EOF) {
 						break
 					}
 

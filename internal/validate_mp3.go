@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 )
 
-const InvalidFileFormatMsg = "invalid file extension; expected %q"
+const InvalidFileFormatMsg = "invalid file extension %q, expected %q"
 
 func ValidateMp3(path string) error {
 	if ext, expect := filepath.Ext(path), ".mp3"; ext != expect {
-		return fmt.Errorf(InvalidFileFormatMsg, expect)
+		return fmt.Errorf(InvalidFileFormatMsg, ext, expect)
 	}
 	return nil
 }

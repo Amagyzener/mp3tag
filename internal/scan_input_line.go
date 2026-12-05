@@ -11,13 +11,15 @@ import (
 
 var ErrInputEmpty = errors.New("input is empty")
 
-func ScanInputLine(s *bufio.Scanner) (string, error) {
-	if hasTokens := s.Scan(); !hasTokens {
-		// Note: `Err()` returns `nil` on `io.EOF`.
-		return "", s.Err()
+func ScanInputLine(r *bufio.Reader) (string, error) {
+	if input, err := r.ReadString('\n'); err == nil {
+		s := strings.TrimSpace(input)
+		if len(s) > 0 {
+			return s, nil
+		}
+
+		return "", ErrInputEmpty
+	} else {
+		return "", err
 	}
-	if input := s.Text(); len(input) > 0 {
-		return strings.TrimSpace(input), nil
-	}
-	return "", ErrInputEmpty
 }
